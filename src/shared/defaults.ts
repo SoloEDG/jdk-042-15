@@ -1,4 +1,13 @@
-import { CELL_COUNT, COLS, ROWS, type ShowDocument } from './types';
+import { CELL_COUNT, COLS, ROWS, type DriveConfig, type ShowDocument } from './types';
+
+export function defaultDriveConfig(): DriveConfig {
+  return {
+    pulse: { segments: [{ duration: 40, voltage: 12 }, { duration: 20, voltage: -6 }] },
+    model: { inertia: 5e-7, friction: 2e-5, magnet: 4e-4, restitution: 0.35, torqueConstant: 2e-4, resistance: 60 },
+    criteria: { angleTolerance: 1, velocityThreshold: 25, holdTime: 50, deadline: 400 },
+    constraints: { peakVoltage: 24, maxEnergy: 400 },
+  };
+}
 
 export function createDocument(): ShowDocument {
   const bars = Array.from({ length: CELL_COUNT }, (_, i) => {

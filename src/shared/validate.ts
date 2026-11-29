@@ -1,7 +1,26 @@
-import { CELL_COUNT, type ShowDocument } from './types';
+import { CELL_COUNT, type DriveConfig, type ShowDocument } from './types';
 
 function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+// 驱动脉冲、动力模型与稳定判据随演出文件保存；任何一项损坏都拒绝导入，当前规则不被替换
+function validateDrive(value: unknown): asserts value is DriveConfig {
+  const bad = () => { throw new Error('驱动脉冲数据损坏，已保留当前翻转规则。'); };
+  if (!value || typeof value !== 'object') bad();
+  const d = value as DriveConfig;
+  const segments = d.pulse?.segments;
+  if (!Array.isArray(segments) || !segments.length || segments.length > 12) bad();
+  for (const segment of segments) {
+    if (!segment || !inRange(segment.duration, 1, 2000) || !inRange(segment.voltage, -60, 60)) bad();
+  }
+  const m = d.model;
+  if (!m || !inRange(m.inertia, 1e-8, 1e-2) || !inRange(m.friction, 0, 1e-1) || !inRange(m.magnet, 0, 1e-1)
+    || !inRange(m.restitution, 0, 0.98) || !inRange(m.torqueConstant, 1e-7, 1e-1) || !inRange(m.resistance, 0.5, 1000)) bad();
+  const c = d.criteria;
+  if (!c || !inRange(c.angleTolerance, 0.1, 15) || !inRange(c.velocityThreshold, 1, 1000)
+    || !inRange(c.holdTime, 5, 1000) || !inRange(c.deadline, 50, 5000)) bad();
+  const k = d.constraints;
+  if (!k || !inRange(k.peakVoltage, 1, 60) || !inRange(k.maxEnergy, 1, 20000)) bad();
 }
 export function validateDocument(value: unknown): ShowDocument {
   if (!value || typeof value !== 'object') throw new Error('请选择有效的演出文件。');
@@ -18,6 +37,7 @@ export function validateDocument(value: unknown): ShowDocument {
   }
   const r = data.rules, s = data.sound;
   if (!r || !['rows','columns','radial','scatter'].includes(r.order) || !inRange(r.capacity,1,48) || !Number.isInteger(r.capacity) || !inRange(r.duration,80,400) || !inRange(r.stagger,0,40)) throw new Error('翻转规则超出支持范围。');
+  if (r.drive !== undefined) validateDrive(r.drive);
   if (!s || typeof s.enabled !== 'boolean' || !inRange(s.volume,0,1) || !inRange(s.tone,0,1) || !inRange(s.spread,0,1)) throw new Error('声场参数无效。');
   return structuredClone(data);
 }

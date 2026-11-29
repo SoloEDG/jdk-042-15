@@ -4,8 +4,9 @@ import { RulesPanel } from '../features/rules';
 import { Timeline, compileShow, formatTime, samplePlan, useTransport } from '../features/choreography';
 import { MechanicalAudio, SoundPanel } from '../features/sound';
 import { RecordingPanel, downloadBlob, safeName, useRecorder } from '../features/recording';
+import { DrivePanel } from '../features/drive';
 import { validateDocument } from '../shared/validate';
-import type { Scene } from '../shared/types';
+import type { DriveConfig, Scene } from '../shared/types';
 import { useDocument } from './useDocument';
 
 export function App() {
@@ -30,6 +31,10 @@ export function App() {
     } catch { setNotice('浏览器未能开启声音。请再次点击播放。'); }
   }
   function changeScenes(scenes:Scene[]) { transport.stop();setShow(current=>({...current,scenes})); }
+  function applyDrive(drive:DriveConfig|null) {
+    transport.stop();
+    setShow(current=>{ const rules={...current.rules}; if(drive)rules.drive=drive; else delete rules.drive; return {...current,rules}; });
+  }
   async function importFile(file:File) {
     try {
       if(file.size>2000000)throw new Error('演出文件超过 2 MB，请检查文件。');
@@ -53,5 +58,6 @@ export function App() {
       <RecordingPanel duration={plan.duration} events={plan.events.length} recording={recorder.recording} progress={recorder.progress} message={recorder.message} onCancel={recorder.cancel} onRecord={()=>{transport.stop();void recorder.start(structuredClone(show),plan);}}/></div>
       <SoundPanel settings={show.sound} disabled={locked} onChange={sound=>{transport.stop();setShow({...show,sound});}} onTest={play}/>
     </div>
+    <DrivePanel drive={show.rules.drive} disabled={locked} onApply={applyDrive} onNotice={setNotice}/>
   </main><footer className="app-footer"><span>FOLD · 把每一次翻转编进节奏</span><span className="mono">LOCAL WORKSPACE / xh-001</span></footer></div>;
 }
